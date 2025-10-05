@@ -1,5 +1,5 @@
-from langchain_community.llms import Ollama
-from langchain_core.messages import BaseMessage, HumanMessage, AIMessage
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.messages import BaseMessage, HumanMessage, AIMessage, SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 from app.core.config import settings
 from app.services.knowledge_graph import kg_service
@@ -16,16 +16,19 @@ class LLMService:
         self.initialize_llm()
     
     def initialize_llm(self):
-        """Initialize the Ollama LLM"""
+        """Initialize the Google Gemini LLM"""
         try:
-            self.llm = Ollama(
-                base_url=settings.OLLAMA_BASE_URL,
-                model=settings.OLLAMA_MODEL,
+            if not settings.GOOGLE_API_KEY:
+                raise ValueError("GOOGLE_API_KEY is required for Gemini integration")
+            
+            self.llm = ChatGoogleGenerativeAI(
+                model=settings.GEMINI_MODEL,
+                google_api_key=settings.GOOGLE_API_KEY,
                 temperature=0.7
             )
-            logger.info(f"Initialized Ollama with model: {settings.OLLAMA_MODEL}")
+            logger.info(f"Initialized Gemini with model: {settings.GEMINI_MODEL}")
         except Exception as e:
-            logger.error(f"Failed to initialize Ollama: {e}")
+            logger.error(f"Failed to initialize Gemini: {e}")
             # Fallback to a mock LLM for testing
             self.llm = None
     
@@ -45,8 +48,9 @@ class LLMService:
         """)
         
         try:
-            response = await self.llm.ainvoke(prompt.format(text=text))
-            entities = json.loads(response.strip())
+            messages = [HumanMessage(content=prompt.format_prompt(text=text).to_string())]
+            response = await self.llm.ainvoke(messages)
+            entities = json.loads(response.content.strip())
             return entities if isinstance(entities, list) else []
         except Exception as e:
             logger.error(f"Failed to extract entities: {e}")
@@ -85,11 +89,12 @@ class LLMService:
         Assistant: """)
         
         try:
-            response = await self.llm.ainvoke(prompt.format(
-                user_message=user_message,
-                context=context_str
-            ))
-            return response.strip()
+            messages = [
+                SystemMessage(content="You are a helpful personal assistant with access to a knowledge graph about the user. Use the provided context to give personalized and relevant responses."),
+                HumanMessage(content=f"{context_str}\n\nUser: {user_message}")
+            ]
+            response = await self.llm.ainvoke(messages)
+            return response.content.strip()
         except Exception as e:
             logger.error(f"Failed to generate response: {e}")
             return "I apologize, but I'm having trouble processing your request right now."

@@ -90,7 +90,7 @@ class KnowledgeGraphService:
            OR toLower(e.name) CONTAINS toLower($query)
            OR any(prop IN keys(p) WHERE toLower(toString(p[prop])) CONTAINS toLower($query))
            OR any(prop IN keys(e) WHERE toLower(toString(e[prop])) CONTAINS toLower($query))
-        RETURN p, r, e
+        RETURN p as node1, r as relationship, e as node2, 'person_entity' as type
         LIMIT $limit
         
         UNION ALL
@@ -98,7 +98,7 @@ class KnowledgeGraphService:
         MATCH (m:Memory)-[:MENTIONS]->(e:Entity)
         WHERE toLower(m.content) CONTAINS toLower($query)
            OR toLower(e.name) CONTAINS toLower($query)
-        RETURN m, e
+        RETURN m as node1, null as relationship, e as node2, 'memory_entity' as type
         LIMIT $limit
         """
         return self.db.execute_query(cypher_query, {"query": query, "limit": limit})

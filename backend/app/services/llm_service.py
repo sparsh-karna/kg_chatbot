@@ -37,21 +37,39 @@ class LLMService:
         if not self.llm:
             return []
         
-        prompt = ChatPromptTemplate.from_template("""
-        Extract entities from the following text. Return them as a JSON list with 'name' and 'type' fields.
-        Entity types can be: PERSON, PLACE, ORGANIZATION, EVENT, PREFERENCE, SKILL, INTEREST, etc.
-        
-        Text: {text}
-        
-        Format your response as valid JSON only:
-        [{"name": "entity_name", "type": "ENTITY_TYPE"}]
-        """)
+        prompt_text = f"""Extract entities from the following text. Return ONLY a valid JSON array with 'name' and 'type' fields.
+Entity types can be: PERSON, PLACE, ORGANIZATION, EVENT, PREFERENCE, SKILL, INTEREST, etc.
+
+Text: {text}
+
+Return only valid JSON like this example:
+[{{"name": "John", "type": "PERSON"}}, {{"name": "Google", "type": "ORGANIZATION"}}]
+
+JSON:"""
         
         try:
-            messages = [HumanMessage(content=prompt.format_prompt(text=text).to_string())]
+            messages = [HumanMessage(content=prompt_text)]
             response = await self.llm.ainvoke(messages)
-            entities = json.loads(response.content.strip())
-            return entities if isinstance(entities, list) else []
+            
+            # Clean the response to extract just the JSON
+            content = response.content.strip()
+            
+            # Try to find JSON array in the response
+            start_idx = content.find('[')
+            end_idx = content.rfind(']') + 1
+            
+            if start_idx != -1 and end_idx != 0:
+                json_str = content[start_idx:end_idx]
+                entities = json.loads(json_str)
+                return entities if isinstance(entities, list) else []
+            else:
+                logger.warning(f"No JSON array found in response: {content}")
+                return []
+                
+        except json.JSONDecodeError as e:
+            logger.error(f"Failed to parse JSON from entity extraction: {e}")
+            logger.error(f"Raw response: {response.content if 'response' in locals() else 'No response'}")
+            return []
         except Exception as e:
             logger.error(f"Failed to extract entities: {e}")
             return []
@@ -66,14 +84,16 @@ class LLMService:
         if context:
             context_items = []
             for item in context:
-                if 'p' in item and 'e' in item:  # Person-Entity relationship
-                    person = item['p']
-                    entity = item['e']
-                    rel = item.get('r', {})
-                    context_items.append(f"- {person.get('name', 'User')} is related to {entity.get('name', 'unknown')} ({rel.get('type', 'general')})")
-                elif 'm' in item:  # Memory
-                    memory = item['m']
-                    context_items.append(f"- Memory: {memory.get('content', '')}")
+                if item.get('type') == 'person_entity':
+                    node1 = item.get('node1', {})
+                    node2 = item.get('node2', {})
+                    rel = item.get('relationship', {})
+                    rel_type = rel.get('type', 'related to') if rel else 'related to'
+                    context_items.append(f"- {node1.get('name', 'User')} is {rel_type} {node2.get('name', 'unknown')}")
+                elif item.get('type') == 'memory_entity':
+                    memory = item.get('node1', {})
+                    entity = item.get('node2', {})
+                    context_items.append(f"- Memory: {memory.get('content', '')} (mentions {entity.get('name', '')})")
             
             if context_items:
                 context_str = f"\nRelevant context about the user:\n" + "\n".join(context_items)

@@ -37,10 +37,8 @@ class Neo4jConnection:
     
     def execute_write_query(self, query: str, parameters: dict = None):
         with self.get_session() as session:
-            result = session.write_transaction(
-                lambda tx: tx.run(query, parameters or {}).data()
-            )
-            return result
+            result = session.run(query, parameters or {})
+            return [record.data() for record in result]
 
 # Global database connection
 neo4j_db = Neo4jConnection()

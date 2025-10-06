@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   neo4j:
     image: neo4j:5.15-community
@@ -19,17 +17,6 @@ services:
     networks:
       - kg_network
 
-  ollama:
-    image: ollama/ollama:latest
-    container_name: kg_ollama
-    ports:
-      - "11434:11434"
-    volumes:
-      - ollama_data:/root/.ollama
-    networks:
-      - kg_network
-    # Note: After starting, run: docker exec -it kg_ollama ollama pull llama3.1:8b
-
   backend:
     build:
       context: ./backend
@@ -41,11 +28,9 @@ services:
       - NEO4J_URI=bolt://neo4j:7687
       - NEO4J_USERNAME=neo4j
       - NEO4J_PASSWORD=password
-      - OLLAMA_BASE_URL=http://ollama:11434
-      - OLLAMA_MODEL=llama3.1:8b
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
     depends_on:
       - neo4j
-      - ollama
     volumes:
       - ./backend:/app
     networks:
@@ -73,7 +58,6 @@ volumes:
   neo4j_data:
   neo4j_logs:
   neo4j_import:
-  ollama_data:
 
 networks:
   kg_network:

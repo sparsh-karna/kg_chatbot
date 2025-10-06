@@ -1,6 +1,6 @@
 # Personal Assistant with Knowledge Graph
 
-A personal assistant application that uses Neo4j knowledge graphs to store and retrieve contextual information, powered by LangGraph for conversation management and Ollama for free local LLM inference.
+A personal assistant application that uses Neo4j knowledge graphs to store and retrieve contextual information, powered by LangGraph for conversation management and Google Gemini for free AI inference.
 
 ## 🏗️ Architecture
 
@@ -8,7 +8,7 @@ A personal assistant application that uses Neo4j knowledge graphs to store and r
 - **FastAPI**: Modern web framework with automatic API documentation
 - **Neo4j**: Graph database for storing relationships and context
 - **LangGraph**: Conversation flow management and agent orchestration
-- **Ollama**: Local LLM inference (free models like Llama 3.1, Mistral)
+- **Google Gemini**: Free AI model via Google AI Studio
 - **LangChain**: LLM integration and prompt management
 
 ### Frontend (Next.js + TypeScript)
@@ -23,30 +23,49 @@ A personal assistant application that uses Neo4j knowledge graphs to store and r
 - **Context-Aware Conversations**: Uses graph data to provide personalized responses
 - **Entity Extraction**: Automatically extracts and stores entities from conversations
 - **Real-time Chat**: Modern chat interface with context visualization
-- **Free LLM Integration**: Uses Ollama for completely free local inference
+- **Free AI Integration**: Uses Google Gemini for completely free inference
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 - Docker and Docker Compose
-- Git
+- Google API Key (free from [Google AI Studio](https://makersuite.google.com/app/apikey))
 
-### Option 1: Docker Compose (Recommended)
+### Setup Instructions
 
-1. Clone and start all services:
+1. **Clone the repository:**
 ```bash
 git clone <your-repo>
 cd kg_project
-
-# Start all services
-docker-compose up -d
-
-# Download and setup Llama model (first time only)
-docker exec -it kg_ollama ollama pull llama3.1:8b
 ```
 
-2. Initialize the knowledge graph:
+2. **Get your Google API Key:**
+   - Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
+   - Create a new API key (completely free)
+   - Copy the key for the next step
+
+3. **Configure environment variables:**
 ```bash
+# Copy the example environment file
+cp backend/.env.example backend/.env
+
+# Edit the .env file and add your Google API key
+nano backend/.env
+# Set: GOOGLE_API_KEY=your-actual-api-key-here
+```
+
+4. **Start the application:**
+```bash
+# Start all services (Neo4j database, backend, frontend)
+docker-compose up -d
+
+# Check if services are running
+docker-compose ps
+```
+
+5. **Initialize the knowledge graph:**
+```bash
+# Initialize the database schema
 curl -X POST http://localhost:8000/api/v1/knowledge/initialize
 ```
 

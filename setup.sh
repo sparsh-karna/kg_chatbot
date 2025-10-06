@@ -33,27 +33,20 @@ docker-compose up -d
 echo "⏳ Waiting for services to start..."
 sleep 10
 
-# Check if Ollama is ready
-echo "🤖 Checking Ollama service..."
-OLLAMA_READY=false
-for i in {1..30}; do
-    if curl -s http://localhost:11434/api/tags > /dev/null 2>&1; then
-        OLLAMA_READY=true
-        break
-    fi
-    echo "   Waiting for Ollama... ($i/30)"
-    sleep 2
-done
+# Check environment variables
+echo "🔑 Checking Google API Key configuration..."
+if [ ! -f "backend/.env" ] || ! grep -q "GOOGLE_API_KEY=" backend/.env || grep -q "GOOGLE_API_KEY=$" backend/.env; then
+    echo "⚠️  Google API Key not found or empty!"
+    echo "   Please edit backend/.env and add your GOOGLE_API_KEY"
+    echo "   Get your free API key from: https://makersuite.google.com/app/apikey"
+    read -p "Press enter when you've added your API key..."
+fi
 
-if [ "$OLLAMA_READY" = true ]; then
-    echo "✅ Ollama is ready"
-    
-    # Pull the Llama model
-    echo "📥 Downloading Llama 3.1 model (this may take a while)..."
-    docker exec -it kg_ollama ollama pull llama3.1:8b
-    echo "✅ Llama 3.1 model downloaded"
-else
-    echo "❌ Ollama service failed to start"
+# Also create root .env for docker-compose
+if [ ! -f ".env" ]; then
+    echo "GOOGLE_API_KEY=" > .env
+    echo "⚠️  Please edit .env in the root directory and add your GOOGLE_API_KEY"
+    read -p "Press enter when you've added your API key to .env..."
 fi
 
 # Check if Neo4j is ready

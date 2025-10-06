@@ -1,4 +1,4 @@
-FROM node:18-alpine
+FROM oven/bun:1.1.22-alpine
 
 WORKDIR /app
 
@@ -6,16 +6,16 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm install
+RUN bun install
 
 # Copy source code
 COPY . .
 
 # Build the application
-RUN npm run build
+RUN bun run build
 
 # Expose port
 EXPOSE 3000
 
 # Start the application
-CMD ["npm", "start"]
+CMD ["bun", "start"]
